@@ -123,15 +123,20 @@ function getCircle(value: unknown): RouteGraphicsCircle | null {
 }
 
 function getLayerIndex(layerName: string, layerCount: number) {
-  if (layerName === "top") {
+  if (!Number.isInteger(layerCount) || layerCount < 1) {
+    return null
+  }
+
+  const normalized = layerName.trim().toLowerCase()
+
+  if (normalized === "top") {
     return 0
   }
 
-  if (layerName === "bottom") {
+  if (normalized === "bottom") {
     return Math.max(0, layerCount - 1)
   }
 
-  const normalized = layerName.toLowerCase()
   const innerMatch = normalized.match(/^(?:inner|in)(\d+)$/)
 
   if (!innerMatch) {
@@ -140,11 +145,11 @@ function getLayerIndex(layerName: string, layerCount: number) {
 
   const index = Number(innerMatch[1])
 
-  if (!Number.isInteger(index) || index < 1) {
+  if (!Number.isInteger(index) || index < 1 || index >= layerCount - 1) {
     return null
   }
 
-  return Math.min(index, Math.max(0, layerCount - 1))
+  return index
 }
 
 function formatObstacleLayer(

@@ -28,7 +28,13 @@ function isRouteProblem(value: unknown): value is RouteProblem {
 
   return (
     typeof value.layerCount === "number" &&
+    Number.isInteger(value.layerCount) &&
+    value.layerCount >= 1 &&
     isRecord(value.bounds) &&
+    Number.isFinite(value.bounds.minX) &&
+    Number.isFinite(value.bounds.maxX) &&
+    Number.isFinite(value.bounds.minY) &&
+    Number.isFinite(value.bounds.maxY) &&
     Array.isArray(value.obstacles) &&
     Array.isArray(value.connections)
   )
@@ -123,7 +129,9 @@ function normalizeCircuitJsonForSimpleRouteJson(
     .map((element) => {
       if (
         element.type !== "pcb_board" ||
-        "center" in element ||
+        (isRecord(element.center) &&
+          Number.isFinite(element.center.x) &&
+          Number.isFinite(element.center.y)) ||
         !Array.isArray(element.outline) ||
         element.outline.length === 0
       ) {

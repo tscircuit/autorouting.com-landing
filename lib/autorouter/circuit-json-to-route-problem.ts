@@ -43,7 +43,7 @@ function getBounds(
     ]),
   ].filter(
     (point) =>
-      typeof point?.x === "number" && typeof point?.y === "number",
+      Number.isFinite(point?.x) && Number.isFinite(point?.y),
   )
 
   if (points.length > 0) {
@@ -56,10 +56,10 @@ function getBounds(
   }
 
   if (
-    typeof board.center?.x === "number" &&
-    typeof board.center?.y === "number" &&
-    typeof board.width === "number" &&
-    typeof board.height === "number"
+    Number.isFinite(board.center?.x) &&
+    Number.isFinite(board.center?.y) &&
+    Number.isFinite(board.width) &&
+    Number.isFinite(board.height)
   ) {
     return {
       minX: board.center.x - board.width / 2,
@@ -291,7 +291,7 @@ export function createRouteProblemFromCircuitJson(
     connectionGroups.set(groupName, group)
   }
 
-  const connectionIdsBySourcePortId = new Map<string, string[]>()
+  const connectionIdsBySourcePortId = new Map<string, Set<string>>()
 
   for (const group of connectionGroups.values()) {
     const connectionIds = [
@@ -301,7 +301,16 @@ export function createRouteProblemFromCircuitJson(
     ]
 
     for (const sourcePortId of group.sourcePortIds) {
-      connectionIdsBySourcePortId.set(sourcePortId, connectionIds)
+      let existingIds = connectionIdsBySourcePortId.get(sourcePortId)
+
+      if (!existingIds) {
+        existingIds = new Set<string>()
+        connectionIdsBySourcePortId.set(sourcePortId, existingIds)
+      }
+
+      for (const connectionId of connectionIds) {
+        existingIds.add(connectionId)
+      }
     }
   }
 
@@ -365,18 +374,29 @@ export function createRouteProblemFromCircuitJson(
               ? [element.layer]
               : everyLayer
 
+      const rotation =
+        typeof element.ccw_rotation === "number" &&
+        Number.isFinite(element.ccw_rotation)
+          ? element.ccw_rotation
+          : typeof element.rect_ccw_rotation === "number" &&
+              Number.isFinite(element.rect_ccw_rotation)
+            ? element.rect_ccw_rotation
+            : undefined
+
       return {
-        type: element.shape === "circle" ? "oval" : "rect",
+        type:
+          element.shape === "circle" ||
+          element.shape === "oval" ||
+          element.shape === "pill"
+            ? "oval"
+            : "rect",
         center: dimensions.center,
         width: dimensions.width,
         height: dimensions.height,
         layers,
         connectedTo,
         componentId: element.pcb_component_id,
-        ccwRotationDegrees:
-          typeof element.ccw_rotation === "number"
-            ? element.ccw_rotation
-            : undefined,
+        ccwRotationDegrees: rotation,
       }
     })
     .filter((obstacle): obstacle is RouteObstacle => obstacle !== null)

@@ -73,6 +73,10 @@ export function panViewport(
   deltaX: number,
   deltaY: number,
 ): ViewportMatrices {
+  if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY)) {
+    return viewport
+  }
+
   return createViewportFromMatrix(
     compose(translate(deltaX, deltaY), viewport.mmToPx),
     viewport.size.width,
@@ -85,6 +89,17 @@ export function zoomViewportAt(
   factor: number,
   anchorPx: WorldPoint,
 ): ViewportMatrices {
+  if (
+    !Number.isFinite(factor) ||
+    factor <= 0 ||
+    !Number.isFinite(anchorPx.x) ||
+    !Number.isFinite(anchorPx.y) ||
+    !Number.isFinite(viewport.scalePxPerMm) ||
+    viewport.scalePxPerMm <= 0
+  ) {
+    return viewport
+  }
+
   const clampedScale = clamp(viewport.scalePxPerMm * factor, 1.5, 220)
   const adjustedFactor = clampedScale / viewport.scalePxPerMm
 
@@ -106,6 +121,19 @@ export function pinchViewport(
   previousAnchorPx: WorldPoint,
   nextAnchorPx: WorldPoint,
 ): ViewportMatrices {
+  if (
+    !Number.isFinite(factor) ||
+    factor <= 0 ||
+    !Number.isFinite(previousAnchorPx.x) ||
+    !Number.isFinite(previousAnchorPx.y) ||
+    !Number.isFinite(nextAnchorPx.x) ||
+    !Number.isFinite(nextAnchorPx.y) ||
+    !Number.isFinite(viewport.scalePxPerMm) ||
+    viewport.scalePxPerMm <= 0
+  ) {
+    return viewport
+  }
+
   const clampedScale = clamp(viewport.scalePxPerMm * factor, 1.5, 220)
   const adjustedFactor = clampedScale / viewport.scalePxPerMm
 
